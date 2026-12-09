@@ -1,5 +1,6 @@
 """Upside pairs: symbol resolution, catalog helpers, automatic PNL order-type
-routing (no user flag), market-only guards, and priceTriggers parsing.
+routing (no user flag), Upside limit orders, the
+TWAP guard, and priceTriggers parsing.
 
 Upside markets are separate ``_UPSIDE``-suffixed pairs whose
 ``storagePairParams.isPnlTypeAllowed`` = 1; the contract enforces strict
@@ -279,40 +280,163 @@ async def test_market_close_coin_on_upside_pair():
     assert body["orderType"] == 16  # MARKET_CLOSE_PNL_WITH_COIN_EXPOSURE
 
 
-# ------------------------------------------------------------ market-only
+# ------------------------------------------------------- limits and TWAP
+
+
+def _mock_relay() -> None:
+    respx.post(f"{RELAYER}/relays").mock(
+        return_value=httpx.Response(200, json={"requestId": "req-u"})
+    )
+
+
+def _mock_upside_markets() -> None:
+    respx.get(f"{TXB}/v2/meta").mock(return_value=_ok(META))
+    mock_data_api(DATA)
 
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_limit_and_twap_blocked_on_upside_pairs():
-    """Upside pairs are market-only: clear local error, no builder HTTP call."""
-    respx.get(f"{TXB}/v2/meta").mock(return_value=_ok(META))
-    mock_data_api(DATA)
+async def test_limit_open_on_upside_pair_is_built_like_any_limit():
+    """Upside limits keep orderType limit / stop_limit (never market_pnl),
+    send the Upside pairIndex, and add no skipValidation of their own."""
+    _mock_upside_markets()
     open_route = respx.post(f"{TXB}/v2/trade/open").mock(
         return_value=_ok(_calldata_payload())
     )
+    _mock_relay()
+
+    async with _client() as client:
+        await client.trade.limit_open(
+            "BTC_UPSIDE", "long", collateral=100, leverage=100, price=50000,
+            take_profit=51000, stop_loss=49940, wait=False,
+        )
+        await client.trade.limit_open(
+            116, "short", collateral=100, leverage=100, price=50000,
+            stop=True, wait=False,
+        )
+        await client.trade.limit_open(
+            "BTC_UPSIDE", "long", collateral=100, leverage=100, price=50000,
+            skip_validation=True, wait=False,
+        )
+
+    first = json.loads(open_route.calls[0].request.content)
+    assert first["orderType"] == "limit"
+    assert first["pairIndex"] == "116"
+    assert "skipValidation" not in first
+    second = json.loads(open_route.calls[1].request.content)
+    assert second["orderType"] == "stop_limit"
+    assert second["pairIndex"] == "116"
+    assert "skipValidation" not in second
+    third = json.loads(open_route.calls[2].request.content)
+    assert third["skipValidation"] is True
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_regular_pair_limit_request_body_unchanged():
+    """Fixed-fee pairs: skipValidation only when asked."""
+    _mock_upside_markets()
+    open_route = respx.post(f"{TXB}/v2/trade/open").mock(
+        return_value=_ok(_calldata_payload())
+    )
+    _mock_relay()
+
+    async with _client() as client:
+        await client.trade.limit_open(
+            "BTC/USD", "long", collateral=100, leverage=10, price=50000, wait=False
+        )
+        await client.trade.limit_open(
+            "BTC/USD", "long", collateral=100, leverage=10, price=50000,
+            skip_validation=True, wait=False,
+        )
+
+    plain = json.loads(open_route.calls[0].request.content)
+    assert plain["orderType"] == "limit"
+    assert plain["pairIndex"] == "2"
+    assert "skipValidation" not in plain
+    explicit = json.loads(open_route.calls[1].request.content)
+    assert explicit["skipValidation"] is True
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_update_and_cancel_limit_on_upside_pair():
+    """Update/cancel are the regular calls with the order's Upside pairIndex."""
+    _mock_upside_markets()
+    update_route = respx.post(f"{TXB}/v2/limit/update").mock(
+        return_value=_ok(_calldata_payload())
+    )
+    cancel_route = respx.post(f"{TXB}/v2/limit/cancel").mock(
+        return_value=_ok(_calldata_payload())
+    )
+    _mock_relay()
+
+    async with _client() as client:
+        await client.trade.update_limit_order(
+            "BTC_UPSIDE", 3, price=49000, wait=False
+        )
+        await client.trade.cancel_limit_order("BTC_UPSIDE", 3, wait=False)
+
+    upd = json.loads(update_route.calls[0].request.content)
+    assert upd["pairIndex"] == "116"
+    assert upd["orderIndex"] == "3"
+    cancel = json.loads(cancel_route.calls[0].request.content)
+    assert cancel["pairIndex"] == "116"
+    assert cancel["orderIndex"] == "3"
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_positions_tag_upside_limit_orders():
+    respx.get(f"{TXB}/v2/meta").mock(return_value=_ok(META))
+    mock_data_api(DATA)
+    order = {
+        "trader": TRADER, "index": 0, "buy": True,
+        "collateral": "100000000", "price": "500000000000000",
+        "leverage": "1000000000000",
+    }
+    respx.get(f"{CORE}/user-data").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "positions": [],
+                "limitOrders": [{**order, "pairIndex": 116}, {**order, "pairIndex": 2}],
+            },
+        )
+    )
+
+    async with _client() as client:
+        data = await client.account.positions()
+
+    upside, regular = data.limit_orders
+    assert upside.is_upside is True
+    assert regular.is_upside is False
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_twap_blocked_on_upside_pairs():
+    """Upside pairs take market and limit orders but no TWAP: clear local
+    error (stable code UPSIDE_MARKET_ONLY), no builder HTTP call."""
+    respx.get(f"{TXB}/v2/meta").mock(return_value=_ok(META))
+    mock_data_api(DATA)
     twap_route = respx.post(f"{TXB}/v2/intents/twap-open").mock(
         return_value=_ok(_vector_payload("TwapOpenOrder"))
     )
 
     async with _client() as client:
-        with pytest.raises(ValidationError, match="market-only") as exc:
-            await client.trade.limit_open(
-                "BTC_UPSIDE", "long", collateral=100, leverage=100, price=50000
-            )
-        assert exc.value.code == "UPSIDE_MARKET_ONLY"
-
-        with pytest.raises(ValidationError, match="market-only"):
+        with pytest.raises(ValidationError, match="no TWAP") as exc:
             await client.trade.twap_open(
                 116, "long", collateral=1000, run_time_seconds=600,
                 leverage=100, max_leverage=500,
             )
-        with pytest.raises(ValidationError, match="market-only"):
+        assert exc.value.code == "UPSIDE_MARKET_ONLY"
+        with pytest.raises(ValidationError, match="no TWAP") as exc:
             await client.trade.twap_close(
                 "BTC_UPSIDE", 0, coin_exposure_to_close=0.1, run_time_seconds=600
             )
+        assert exc.value.code == "UPSIDE_MARKET_ONLY"
 
-    assert not open_route.called
     assert not twap_route.called
 
 
@@ -443,3 +567,4 @@ async def test_global_trigger_ids_rejected_by_partial_crud():
             )
 
     assert not delete_route.called
+

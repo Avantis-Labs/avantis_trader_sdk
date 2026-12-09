@@ -11,10 +11,11 @@ All amounts are human units (100 = 100 USDC, 10 = 10x). ``pair`` accepts
 either a symbol ("ETH/USD", "eth-usd", "BTC_UPSIDE") or a pair index.
 
 Upside markets (separate pairs suffixed ``_UPSIDE``, formerly branded ZFP /
-zero-fee) route automatically: opens/closes on an upside pair take the PnL
-order type; there is no flag to pass. The pair fully determines the type
-(the contract reverts ``PnlOrderNotAllowed`` on any mismatch), which also
-means upside pairs are market-only: no limit/stop opens and no TWAP.
+zero-fee) route automatically; there is no flag to pass. Market opens and
+closes on an upside pair take the PnL market type (the contract reverts
+``PnlOrderNotAllowed`` on a market-type mismatch). Limit and stop-limit opens
+keep the ordinary limit types and fill as Upside positions, since the pair
+alone makes them Upside. TWAP is not available on upside pairs.
 """
 
 from __future__ import annotations
@@ -69,13 +70,15 @@ class TradeApi(ExecutingApi):
         return await self._get_pair(pair)
 
     @staticmethod
-    def _require_not_upside(info: PairInfo, what: str) -> None:
+    def _require_no_twap_on_upside(info: PairInfo, what: str) -> None:
+        """Guards TWAP only. The code ``UPSIDE_MARKET_ONLY`` predates Upside
+        limit orders and is kept as a stable machine code."""
         if info.is_upside:
             raise ValidationError(
-                f"{what} is not available on Upside pairs ({info.symbol} is "
-                "market-only: the contract accepts only the PnL market order "
-                "type on it). Use market_open/market_close, or trade the "
-                f"fixed-fee pair {info.base_symbol!r} instead.",
+                f"{what} is not available on Upside pairs: {info.symbol} takes "
+                "market and limit orders, but no TWAP. Use market_open/"
+                "market_close or limit_open, or TWAP the fixed-fee pair "
+                f"{info.base_symbol!r} instead.",
                 code="UPSIDE_MARKET_ONLY",
             )
 
@@ -328,13 +331,16 @@ class TradeApi(ExecutingApi):
     ) -> ExecutionReceipt:
         """Place a limit (or stop-limit) open order.
 
-        Not available on Upside pairs (market-only; there is no PnL limit
-        order type on-chain). Note: limit opens escrow USDC on placement. On
-        the relayer route this goes through the TX_RELAY passthrough
-        (matching the Veranta UI).
+        Works on Upside pairs too (e.g. ``"BTC_UPSIDE"``) with the same order
+        types (``limit`` / ``stop_limit``, never ``market_pnl``). The order
+        fills as an Upside position (profit share, zero open/close fee), its
+        leverage is bounded by the pair's Upside range, and the tx-builder
+        validates it like any other limit.
+
+        Note: limit opens escrow USDC on placement. On the relayer route this
+        goes through the TX_RELAY passthrough (matching the Veranta UI).
         """
         info = await self._resolve_pair(pair)
-        self._require_not_upside(info, "limit_open")
         params: dict[str, Any] = {
             "pairIndex": info.index,
             "trader": self.trader,
@@ -1004,12 +1010,13 @@ class TradeApi(ExecutingApi):
         """Open a TWAP order (collateral spread over run_time_seconds slices).
 
         Not available on Upside pairs (their TWAP params are zeroed
-        on-chain). ``coin_exposure`` switches to fixed exposure targeting.
+        on-chain; they take market and limit orders only). ``coin_exposure``
+        switches to fixed exposure targeting.
         Leverage bounds are required by the contract struct. The receipt's
         ``order_id`` is the on-chain twapId (use it to cancel).
         """
         info = await self._resolve_pair(pair)
-        self._require_not_upside(info, "twap_open")
+        self._require_no_twap_on_upside(info, "twap_open")
         params: dict[str, Any] = {
             "pairIndex": info.index,
             "trader": self.trader,
@@ -1032,10 +1039,11 @@ class TradeApi(ExecutingApi):
     ) -> ExecutionReceipt:
         """Close exposure via TWAP slices spread over ``run_time_seconds``.
 
-        Not available on Upside pairs (market-only).
+        Not available on Upside pairs (they take market and limit orders,
+        no TWAP).
         """
         info = await self._resolve_pair(pair)
-        self._require_not_upside(info, "twap_close")
+        self._require_no_twap_on_upside(info, "twap_close")
         params: dict[str, Any] = {
             "pairIndex": info.index,
             "trader": self.trader,

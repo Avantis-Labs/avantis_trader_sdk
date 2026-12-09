@@ -4,10 +4,11 @@ Upside markets are separate pairs suffixed _UPSIDE (BTC_UPSIDE/USD trades
 next to BTC/USD on the same price feed). They charge no open/close fee and
 take a tiered profit share on gains instead.
 
-Routing is automatic: opening or closing on an upside pair sends the PnL
-(Upside) order type; there is no flag to pass, the pair determines the
-type. Upside pairs are market-only (no limit/stop opens, no TWAP; the SDK
-raises a ValidationError before any network call).
+Routing is automatic: a market open or close on an upside pair sends the
+PnL (Upside) order type; there is no flag to pass, the pair determines the
+type. Limit and stop-limit opens work too: same limit_open call, and the
+order fills as an Upside position and is validated like any other limit.
+TWAP is not available on upside pairs.
 """
 
 import asyncio
@@ -57,6 +58,23 @@ async def main() -> None:
             collateral_to_close=float(pos.collateral),  # full close
         )
         print("close tx:", receipt.tx_hash)
+
+        # -- limit order on an upside pair ---------------------------------
+        # Same call as on any pair. Leverage must sit in the pair's Upside
+        # range; a stop loss is optional.
+        leverage = 20
+        price = await client.markets.price(btc_upside.index)
+        await client.trade.limit_open(
+            "BTC_UPSIDE", "long", collateral=100, leverage=leverage, price=price * 0.97
+        )
+
+        data = await client.account.positions()
+        order = [o for o in data.limit_orders if o.pair_index == btc_upside.index][-1]
+        print("upside limit:", order.index, "at", float(order.price), "is_upside:", order.is_upside)
+
+        # update and cancel are the regular calls, with the order's own pair index
+        await client.trade.cancel_limit_order(order.pair_index, order.index)
+        print("upside limit cancelled, USDC refunded")
 
 
 if __name__ == "__main__":

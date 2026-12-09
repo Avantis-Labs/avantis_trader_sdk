@@ -45,7 +45,7 @@ const receipt = await client.trade.marketOpen("ETH/USD", "long", {
 | `builder_fee_percent` | `builderFeePercent` | config default | Per-order [builder fee](/builders/builder-codes) |
 
 <Info>
-**Upside markets need no flag.** Upside pairs are separate markets with an `_UPSIDE` suffix, for example `BTC_UPSIDE/USD` next to `BTC/USD`. They charge no open or close fee and take a tiered share of profit instead. Open one and the SDK sends the right order type by itself. Upside pairs are market-only: no limit orders and no TWAP. See [Markets](/data/markets#upside-markets).
+**Upside markets need no flag.** Upside pairs are separate markets with an `_UPSIDE` suffix, for example `BTC_UPSIDE/USD` next to `BTC/USD`. They charge no open or close fee and take a tiered share of profit instead. Open one and the SDK sends the right order type by itself. Upside pairs also take [limit orders](/trading/limit-orders#upside-pairs), but no TWAP. See [Markets](/data/markets#upside-markets).
 </Info>
 
 ## Open a coin-sized position

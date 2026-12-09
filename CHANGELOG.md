@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.3.0 (2026-12-09)
+
+Limit orders on Upside pairs.
+
+- `trade.limit_open` works on Upside pairs (for example `"BTC_UPSIDE"`), for
+  both limit and stop-limit (`stop=True`). Same parameters and submission
+  path as on any pair (passthrough in relayer mode, direct otherwise). The
+  order type stays `limit` / `stop_limit`; the pair alone makes the order
+  Upside, and it fills as an Upside position.
+- Upside limits need a tx-builder that accepts limit types on Upside pairs
+  (older deployments answer 400 "accepts ONLY market_pnl orders").
+- `LimitOrder.is_upside` is filled in by `account.positions()` from the pair
+  catalog.
+- `update_limit_order` and `cancel_limit_order` already worked on Upside
+  pairs; now covered by tests.
+- TWAP stays unavailable on Upside pairs. `twap_open` / `twap_close` keep the
+  error code `UPSIDE_MARKET_ONLY` (stable), with a message that now says
+  Upside pairs take market and limit orders, but no TWAP.
+- Example 19 places, lists and cancels an Upside limit order.
+
 ## 2.2.1 (2026-11-05)
 
 Base Denim (mainnet 2026-11-05 18:00 UTC): a block every 200 ms, block
