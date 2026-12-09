@@ -9,13 +9,22 @@ Say it. It's traded. One sentence in the AI app you already use comes back as a 
 
 ## Get started in a minute
 
-No install, no code. Three steps in Claude (web, desktop or phone):
+No install, no code. In Claude (web, desktop or phone):
 
-1. Open Settings, then Connectors, then Add custom connector.
-2. Paste the trading address: `https://mcp.veranta.xyz/mcp/trade` (want play money first? `https://testnet-mcp.veranta.xyz/mcp/trade`).
-3. Click connect and sign once with your wallet. The key lasts 30 days, can never withdraw, and you can revoke it any time.
+1. Open Settings, then Connectors. On the web that is [claude.ai/settings/connectors](https://claude.ai/settings/connectors).
+2. Click Add custom connector, name it Veranta and paste the trading address: `https://mcp.veranta.xyz/mcp/trade`. Save.
+3. Start a new chat, open the tools menu, switch Veranta on and click Connect. Your wallet signs once: a 30 day trading key that can never withdraw, revocable any time.
+4. Ask "What can I trade?" or "Long 100 USDC of ETH at 3x with a 10 percent stop."
 
-Then just talk: "What can I trade?" or "Long 100 USDC of ETH at 3x with a 10 percent stop." The trading address includes every read tool, so one connector is all you need. ChatGPT: the same steps under Settings, Connectors, Developer mode. Other apps and local installs: [Install](/ai/install).
+ChatGPT: the same, after turning on Developer mode under Settings, Connectors, Advanced. Cursor, Windsurf, VS Code, Claude Code and Gemini CLI: add a remote MCP server with the address. The trading address includes every read tool, so one connector is all you need.
+
+Rather be walked through it? Paste this into your AI and it will guide you click by click, then check the connection:
+
+```text
+I want to connect Veranta, a perpetuals exchange on Base, to you so I can trade by chat. Its MCP connector address is https://mcp.veranta.xyz/mcp/trade. Walk me through adding it as a custom connector in this app one step at a time, waiting for me to confirm each step. If this app cannot add connectors from a chat, tell me exactly where in Settings to click. Once it is connected, run check_setup and then show me what I can trade.
+```
+
+Other apps and the in-house local server: [Install](/ai/install).
 
 <CardGroup cols={3}>
   <Card title="Trade by talking" icon="comments" href="/ai/features#quotes-and-orders">
@@ -54,9 +63,9 @@ Then just talk: "What can I trade?" or "Long 100 USDC of ETH at 3x with a 10 per
     "Write my weekly review."
   </Card>
   <Card title="Earn" icon="coins" href="/ai/features#earn-and-grow">
-    Vault APY and your deposit, AVNT staking and fee tiers, buybacks, the leaderboard and your referral stats.
+    Vault APY and your deposit, AVNT staking and fee tiers, the leaderboard and your referral stats.
 
-    "What is the vault paying, and how much AVNT have buybacks burnt?"
+    "What is the vault paying, and what fee tier am I on?"
   </Card>
   <Card title="Works where you are" icon="plug" href="/ai/install">
     Claude, ChatGPT, Cursor, Windsurf, VS Code, Claude Code and any MCP client. Hosted with no install, or local on your machine.
@@ -98,7 +107,7 @@ Then say the trade: "Check my Veranta setup, then long 500 dollars of ETH at 5x 
 
 - **The key can trade, not withdraw.** Your AI signs with a session key your wallet registers as a delegate. The contract lets it open, close and manage positions and margin (margin withdrawals only ever pay your own wallet). It cannot withdraw USDC from your account, grant allowances or add delegates. You pick the expiry and revoke it any time.
 - **Policy limits you choose.** A policy file caps leverage, collateral and notional per trade, notional per day, open positions and daily loss. Presets `conservative`, `standard` and `pro`; hosted runs on `conservative` (3x, 250 dollars per trade, 100 dollars daily loss). The AI cannot edit it.
-- **Every trade is quoted, then confirmed.** The quote shows collateral, leverage, notional, fees, liquidation price, warnings and the verdict. It executes once, within 30 seconds, and only after your go-ahead. Trades above your threshold ask for an explicit yes.
+- **Every trade is quoted, then executed.** The quote shows collateral, leverage, notional, fees, liquidation price, warnings and the verdict, and the trade you asked for executes once, within 30 seconds, inside your limits. Only a threshold you set yourself asks for an explicit yes.
 - **Pause and daily loss stop.** "Stop trading" blocks new positions while closing keeps working, and only you can resume. The daily loss limit pauses on its own until the next UTC day. Everything the AI does lands in an activity log you can read.
 
 <CardGroup cols={3}>

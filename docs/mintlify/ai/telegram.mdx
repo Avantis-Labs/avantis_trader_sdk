@@ -23,6 +23,11 @@ The shared bot's token never leaves the hosted server, and alert text never incl
 
 ## Local: your own bot and the watch daemon
 
+<Note>
+The local server and its command line (`veranta-mcp ...`) are in-house for now: the npm package is not published yet. Everyone else uses the hosted connector above, which needs no install. This section documents what the Veranta team runs and will apply to everyone once the package ships.
+</Note>
+
+
 The MCP server only runs while your AI client is open. `veranta-mcp watch` is a separate process that polls your account and the markets every 15 seconds, evaluates your alert rules, runs trailing stop automations and posts to Telegram.
 
 <Steps>
@@ -49,7 +54,7 @@ The daemon loads the same key store as the MCP server, so it can sign trailing s
 
 ### Keep it running
 
-Pick one. Full recipes, including Docker Compose, are in the repository under [docs/watch.md](https://github.com/Avantis-Labs/veranta-mcp/blob/main/docs/watch.md).
+Pick one. Full recipes, including Docker Compose, are in the repository under docs/watch.md in the repository (in-house for now).
 
 <Tabs>
   <Tab title="macOS (launchd)">

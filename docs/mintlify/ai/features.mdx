@@ -3,7 +3,7 @@ title: Features
 description: "Everything your AI can do on Veranta, group by group: the tools involved, prompts to try and what comes back."
 ---
 
-This is the complete tour. Each section names the tools your AI calls, gives you prompts to try word for word, and says what comes back. You never call a tool yourself; you talk, the AI picks the tool. Reads need no approval. Anything that trades is quoted first and waits for your yes.
+This is the complete tour. Each section names the tools your AI calls, gives you prompts to try word for word, and says what comes back. You never call a tool yourself; you talk, the AI picks the tool. Reads need no approval. Anything that trades is quoted first and then executed in the same turn, inside your limits.
 
 A few conventions hold everywhere: amounts are US dollars (USDC), leverage is a plain multiplier, percentages are plain numbers (10 means 10 percent). Everything except crypto has market hours and closes at the weekend. Take profit and stop loss are trigger levels, not fill prices.
 
@@ -17,7 +17,7 @@ Tools: `get_markets`, `get_market`, `scan_markets`, `get_market_hours`, `manage_
 - "Show me the biggest crypto movers today, and where funding is richest."
 - "Is NVDA open? When does it close?"
 
-What comes back: live price and 24h change, funding and borrow per side with the net rate, open interest and skew, the spread quoted right now for your size and side, headroom left to open, maker and taker fees, leverage range with any temporary cap, minimum position, market hours with the next open or close, and notes such as the ETF a US500 or US100 price tracks. A market that was closed for more than 30 hours shows its change since the last close, not over 24 hours.
+What comes back: live price and 24h change, funding and borrow per side with the net rate, positions open per side and skew (what others hold, not depth: every market fills from the LP vault at the oracle price plus the quoted spread, up to its cap), the spread quoted right now for your size and side, headroom left to open, maker and taker fees, leverage range with any temporary cap, minimum position, market hours with the next open or close, and notes such as the ETF a US500 or US100 price tracks. A market that was closed for more than 30 hours shows its change since the last close, not over 24 hours.
 
 ## Quotes and orders
 
@@ -119,15 +119,15 @@ What comes back: `get_history` gives the portfolio summary, the portfolio page f
 
 ## Earn and grow
 
-The rest of the Veranta app, readable from the chat: the LP vault, AVNT staking, buybacks and the referral program. Moving funds is different from trading. A session key cannot deposit, withdraw or approve for you, so those actions hand you a prepared link to finish in your own wallet.
+The rest of the Veranta app, readable from the chat: the LP vault, AVNT staking and the referral program. Moving funds is different from trading. A session key cannot deposit, withdraw or approve for you, so those actions hand you a prepared link to finish in your own wallet.
 
-Tools: `get_vault`, `manage_liquidity`, `get_staking`, `get_buybacks`, `manage_referral`, `approve`
+Tools: `get_vault`, `manage_liquidity`, `get_staking`, `manage_referral`, `approve`
 
 - "What is the vault paying right now, and what is my deposit worth?"
 - "How much AVNT do I have staked, and what is my fee discount tier?"
-- "Show the last 5 buyback transactions." / "Approve 2,000 dollars of USDC for trading."
+- "Approve 2,000 dollars of USDC for trading."
 
-What comes back: `get_vault` shows APY over 1, 7 and 30 days, year to date and 12 months, total deposits, utilization, deposit cap, share price, buffer ratio, protocol fees over 60 days and your position (shares, deposit value, earnings, max withdraw). `get_staking` shows APR, emission rate, total staked, cooldown and unstake window, the fee discount tiers, and your stake, claimable rewards and tier (mainnet only). `get_buybacks` shows all-time AVNT bought and burnt with the USDC spent, a daily series, recent transactions with explorer links and the revenue milestones. `manage_referral` reads your referral stats and registers, sets or claims codes; `manage_liquidity` reads your vault position and prepares deposits and withdrawals within the cap and the utilization gate. Both are opt-in toolsets (`lp`, `referral`) and are switched off in the policy presets until you enable them. `approve` grants a bounded USDC allowance for trading, builder fees or vault deposits; an unlimited allowance needs your explicit yes.
+What comes back: `get_vault` shows APY over 1, 7 and 30 days, year to date and 12 months, total deposits, utilization, deposit cap, share price, buffer ratio, protocol fees over 60 days and your position (shares, deposit value, earnings, max withdraw). `get_staking` shows APR, emission rate, total staked, cooldown and unstake window, the fee discount tiers, and your stake, claimable rewards and tier (mainnet only). `manage_referral` reads your referral stats and registers, sets or claims codes; `manage_liquidity` reads your vault position and prepares deposits and withdrawals within the cap and the utilization gate. Both are opt-in toolsets (`lp`, `referral`) and are switched off in the policy presets until you enable them. `approve` grants a bounded USDC allowance for trading, builder fees or vault deposits; an unlimited allowance needs your explicit yes.
 
 ## Prompts library
 
@@ -183,8 +183,9 @@ Toolsets decide which tools are registered. `core`, `analysis`, `alerts` and `ap
 | Toolset | Tools |
 | --- | --- |
 | `core` | `check_setup`, `get_markets`, `get_market`, `get_account`, `get_history`, `quote_trade`, `execute_trade`, `check_order`, `set_risk`, `cancel_order`, `close_positions`, `pause_trading`, `trade_journal`, `get_activity_log` |
-| `analysis` | `scan_markets`, `get_market_hours`, `get_rate_history`, `get_trade_intelligence`, `get_insights`, `get_regime`, `size_position`, `simulate_portfolio`, `get_correlations`, `plan_hedge`, `get_calendar`, `get_leaderboard`, `get_buybacks`, `get_vault`, `get_staking`, `manage_watchlist` |
+| `analysis` | `scan_markets`, `get_market_hours`, `get_rate_history`, `get_trade_intelligence`, `get_insights`, `get_regime`, `size_position`, `simulate_portfolio`, `get_correlations`, `plan_hedge`, `get_calendar`, `get_leaderboard`, `get_vault`, `get_staking`, `manage_watchlist` |
 | `alerts` | `manage_alerts`, `send_telegram`, `link_telegram` (hosted connector only) |
+| `core` (hosted) | `switch_network` moves the same wallet between mainnet and testnet on the hosted connector |
 | `approvals` | `approve` |
 | `lp` | `manage_liquidity` |
 | `referral` | `manage_referral` |

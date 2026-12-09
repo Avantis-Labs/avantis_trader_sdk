@@ -28,7 +28,7 @@ Add one of these URLs as a custom connector in your client:
     Add a custom connector with `https://mcp.veranta.xyz/mcp/trade` in the connector settings, then finish the sign-in the client opens. The connector follows your Claude login, so the phone app is connected too.
   </Tab>
   <Tab title="ChatGPT">
-    Create a connector with `https://mcp.veranta.xyz/mcp/trade` and complete the wallet sign-in it opens. ChatGPT cannot pop up confirmation dialogs, so the AI repeats each confirmation sentence in the chat and waits for your yes.
+    Create a connector with `https://mcp.veranta.xyz/mcp/trade` and complete the wallet sign-in it opens. Trading tools are write tools, so enable Developer mode for the connector (Settings, Apps and Connectors, Advanced); ChatGPT cannot pop up confirmation dialogs, so if a quote ever needs your yes the AI repeats the sentence in the chat.
   </Tab>
   <Tab title="Claude Code (remote)">
     ```bash
@@ -42,6 +42,11 @@ Add one of these URLs as a custom connector in your client:
 Read [Hosted connector](/ai/hosted) for how the key travels, confirmations without dialogs, and alerts on your phone through `link_telegram`.
 
 ## Local install
+
+<Note>
+The local server and its command line (`veranta-mcp ...`) are in-house for now: the npm package is not published yet. Everyone else uses the hosted connector above, which needs no install. This section documents what the Veranta team runs and will apply to everyone once the package ships.
+</Note>
+
 
 <Steps>
   <Step title="Create a session key">
@@ -63,7 +68,7 @@ Read [Hosted connector](/ai/hosted) for how the key travels, confirmations witho
   <Step title="Add the server to your client">
     <Tabs>
       <Tab title="Claude Desktop">
-        Download the `.mcpb` bundle from the [latest release](https://github.com/Avantis-Labs/veranta-mcp/releases) and open it. Claude Desktop asks for the network and your wallet address; leave the session key field empty to use the key created by `init`, or paste one from `veranta-mcp keys export --reveal`.
+        Download the `.mcpb` bundle from the team build (in-house for now) and open it. Claude Desktop asks for the network and your wallet address; leave the session key field empty to use the key created by `init`, or paste one from `veranta-mcp keys export --reveal`.
 
         Or add the server by hand to `claude_desktop_config.json`:
 
@@ -80,7 +85,7 @@ Read [Hosted connector](/ai/hosted) for how the key travels, confirmations witho
         The plugin adds the server, four trading skills (safety rules, crypto, tradfi, macro) and the commands `/veranta:brief` and `/veranta:risk`.
       </Tab>
       <Tab title="Cursor, Windsurf, VS Code">
-        Cursor and VS Code have install buttons in the [README](https://github.com/Avantis-Labs/veranta-mcp#readme). Any of the three also takes this entry in its MCP settings:
+        Cursor and VS Code have install buttons in the repository README (in-house for now). Any of the three also takes this entry in its MCP settings:
 
         ```json
         { "mcpServers": { "veranta": { "command": "npx", "args": ["-y", "veranta-mcp"] } } }
@@ -122,6 +127,8 @@ npx -y veranta-mcp faucet --network=testnet --address=0xYourWallet
 ```
 
 ## Configuration
+
+<Note>Configuration below applies to the in-house local server; hosted users have nothing to configure.</Note>
 
 Settings come from the environment, then `~/.veranta/config.json` (written by `init`), then defaults. CLI flags override both.
 
