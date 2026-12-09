@@ -176,8 +176,9 @@ class PairInfo(BaseModel):
         """True for Upside markets (BTC_UPSIDE/USD, USD/JPY_UPSIDE, ...).
 
         Same convention as the Veranta UI: the ``_UPSIDE`` suffix on either
-        symbol. Upside pairs take ONLY the PnL order type (market_pnl) and are
-        market-only: no limit/stop opens, no TWAP.
+        symbol. Market orders on Upside pairs use the PnL market type
+        (market_pnl); limit and stop-limit opens use the ordinary limit types
+        and fill as Upside positions. No TWAP on Upside pairs.
         """
         upper_from = self.from_symbol.upper()
         upper_to = self.to_symbol.upper()

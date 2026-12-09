@@ -204,6 +204,11 @@ class LimitOrder(BaseModel):
     sl_raw: str = Field(alias="sl", default="0")
     slippage_raw: str = Field(alias="slippageP", default="0")
     block: int = 0
+    is_upside: bool | None = None
+    """True when the order sits on an Upside pair (it fills as an Upside
+    position). Not part of the core API payload (orders carry no Upside
+    flag); populated by ``AccountApi.positions()`` from the markets pair
+    catalog, ``None`` when the pair is unknown to it."""
 
     @property
     def side(self) -> str:

@@ -38,14 +38,44 @@ await client.trade.limitOpen("ETH/USD", "long", {
 | `stop` | `stop` | `False` | `True` places a stop-limit order instead |
 | `slippage_percent` | `slippagePercent` | `1` | Maximum slippage at execution |
 | `take_profit`, `stop_loss` | `takeProfit`, `stopLoss` | none | Attached to the position once it opens |
+| `skip_validation` | `skipValidation` | `False` | Skip the server side pre-trade checks |
 
 <Note>
 Limit orders **escrow the USDC collateral when you place them**. Cancelling refunds it. On the relayer route this uses the passthrough, the same path the Veranta app uses, so it stays gasless.
 </Note>
 
-<Warning>
-Upside pairs are market-only. Placing a limit order on one raises `ValidationError` with code `UPSIDE_MARKET_ONLY` before anything is sent.
-</Warning>
+## Upside pairs
+
+Limit and stop-limit orders work on Upside pairs too. Upside pairs are the `_UPSIDE` markets, for example `BTC_UPSIDE/USD`. Use the same call with the Upside pair. There is no extra flag: the pair alone makes the order Upside, and it fills as an Upside position with no open or close fee and a share of profit instead.
+
+<CodeGroup>
+
+```python Python
+await client.trade.limit_open(
+    "BTC_UPSIDE", "long",
+    collateral=100,
+    leverage=100,            # must sit in the pair's Upside leverage range
+    price=95000,
+    stop_loss=94500,         # optional, 52.6% of collateral at 100x
+)
+```
+
+```typescript TypeScript
+await client.trade.limitOpen("BTC_UPSIDE", "long", {
+  collateral: 100,
+  leverage: 100,           // must sit in the pair's Upside leverage range
+  price: 95000,
+  stopLoss: 94500,         // optional, 52.6% of collateral at 100x
+});
+```
+
+</CodeGroup>
+
+The order is validated like any other limit. Leverage must sit inside the pair's Upside leverage range, and the stop loss is optional.
+
+Update and cancel work the same as on any pair, with the order's own pair index. Pending orders carry no Upside flag of their own: the pair tells you. Each order in `limit_orders` / `limitOrders` also has `is_upside` / `isUpside`, filled in from the pair.
+
+TWAP is not available on Upside pairs. See [TWAP](/trading/twap).
 
 ## Update
 

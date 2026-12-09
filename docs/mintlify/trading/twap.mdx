@@ -9,7 +9,7 @@ A TWAP order splits a large open or close into slices executed over a run time y
 
 The SDK signs a TWAP intent and sends it to the Veranta TWAP service, which registers the order on-chain and answers right away. The receipt carries the transaction hash and the on-chain TWAP id in `order_id` / `orderId`.
 
-TWAP is not available on Upside pairs. The SDK raises `ValidationError` with code `UPSIDE_MARKET_ONLY` before sending anything.
+TWAP is not available on Upside pairs. They take market and limit orders only. The SDK raises `ValidationError` with code `UPSIDE_MARKET_ONLY` before sending anything. The code name is older than Upside limit orders and stays the same so your error handling keeps working.
 
 ### Open
 

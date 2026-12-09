@@ -46,7 +46,8 @@ class AccountApi(ExecutingApi):
         Each position also gets ``base_symbol`` from the markets pair catalog
         (with any ``_UPSIDE`` suffix stripped; BTC_UPSIDE/USD tags as "BTC")
         so ``Position.size_in_asset`` handles USD-base pairs (USD/JPY, ...)
-        correctly.
+        correctly. Each limit order gets ``is_upside`` from the same catalog
+        (Upside limits sit on the ``_UPSIDE`` pair index).
         """
         addr = trader or self.trader
         assert self._t is not None
@@ -54,12 +55,16 @@ class AccountApi(ExecutingApi):
             "GET", f"{self._cfg.core_api_url}/user-data", params={"trader": addr}
         )
         user_data = UserData.model_validate(data)
-        if user_data.positions:
+        if user_data.positions or user_data.limit_orders:
             pairs = await self._get_pairs()
             for pos in user_data.positions:
                 info = pairs.get(pos.pair_index)
                 if info is not None:
                     pos.base_symbol = strip_upside_suffix(info.from_symbol)
+            for order in user_data.limit_orders:
+                info = pairs.get(order.pair_index)
+                if info is not None:
+                    order.is_upside = info.is_upside
         return user_data
 
     async def positions_onchain(self, trader: str | None = None) -> dict[str, Any]:
