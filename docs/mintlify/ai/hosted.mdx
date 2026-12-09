@@ -7,7 +7,7 @@ Some clients cannot run programs on your computer, and your phone certainly cann
 
 | URL | What you get |
 | --- | --- |
-| `https://mcp.veranta.xyz/mcp` | Read-only, no login. Any market, funding, hours, regimes, the calendar, the leaderboard, vault, staking and buybacks, and any wallet's positions, history and performance record by address. The `funding_scan` and `momentum_scan` prompts and the markets, calendar and glossary resources are available. No key exists, nothing can quote or trade. |
+| `https://mcp.veranta.xyz/mcp` | Read-only, no login. Any market, funding, hours, regimes, the calendar, the leaderboard, vault and staking, and any wallet's positions, history and performance record by address. The `funding_scan` and `momentum_scan` prompts and the markets, calendar and glossary resources are available. No key exists, nothing can quote or trade. |
 | `https://mcp.veranta.xyz/mcp/trade` | Trading. One wallet signature connects you; from then on every request carries a login token. |
 
 ## Connect in one signature
@@ -32,11 +32,11 @@ Every request from your client carries a login token. Inside the token, encrypte
 
 ## Confirmations
 
-The hosted server is stateless and never sees which dialogs your client supports, so it cannot pop up a confirmation. When a quote needs your yes, the AI repeats the confirmation sentence in the conversation and passes `confirmed: true` only after you agree.
+A trade you ask for executes in the same turn; the AI does not ask you to approve it again. The one confirmation left is your own: a `confirmAboveNotionalUsd` threshold set on the limits page (the presets set none), plus vault deposits and withdrawals and unlimited allowances. The hosted server is stateless and never sees which dialogs your client supports, so when a quote needs that yes the AI repeats the confirmation sentence in the conversation and passes `confirmed: true` only after you agree.
 
 ## Caps and the pause
 
-Every hosted account runs under the `conservative` policy preset: 3x leverage, 250 USD collateral and 750 USD notional per trade, 2,000 USD opened per day, three open positions, a 100 USD daily loss limit, and your yes on anything from 500 USD notional. Per-user policies are planned. Want your own limits today? Run the server locally with your own policy file.
+Your limits are yours. A new account starts on the `standard` preset: every market at its full leverage, 2,000 USD collateral per trade (2,000,000 USD notional), 5,000,000 USD opened per day, fifty open positions and a 5,000 USD daily loss stop; no confirmation threshold unless you set one. `conservative` is the one preset that caps leverage (50x, 500 USD per trade, 1,000 USD daily loss stop); `pro` is standard with ten times the size. You can change that on the connect page or any time later at [delegate.veranta.xyz/limits](https://delegate.veranta.xyz/limits): pick `standard` or `pro`, or write your own caps, overall, per asset class (crypto, FX, equities, metals, commodities) or per pair. Every change is one wallet signature, no gas. The AI can only tighten: it can pause trading but never raise a limit, and when a cap blocks a trade it tells you which one and points at the page. `check_setup` shows whose limits apply and when you set them. Limits chosen on the connect page apply to both networks; the limits page sets them per network, so testnet and mainnet can differ when you want them to.
 
 The hosted connector leaves out the machine-local watchlists and the opt-in vault and referral toolsets; everything else is there, including the kill switch. Two things pause a hosted account: "stop trading" (the AI calls `pause_trading`) and the daily-loss rule, which trips when the day's loss reaches 100 USD. Either way new positions, increases, margin withdrawals and stop removal are blocked while closing and tightening keep working. A daily-loss pause lifts on its own at the next UTC day; a manual pause waits for you. To lift either one, open the resume page on delegate.veranta.xyz (every block message and the pause reply carry the link with your server and network filled in), connect the wallet that owns the account and sign a one-time message. Nobody else can resume it, and neither can the AI.
 
@@ -51,7 +51,7 @@ The hosted connector leaves out the machine-local watchlists and the opt-in vaul
 Ask the AI to call `link_telegram`. It returns a one-time `https://t.me/...?start=...` link that is valid for ten minutes; open it and press Start, and the Veranta bot ties the chat to your wallet. From then on the hosted service checks your positions every 30 seconds and sends position opens and closes, collateral warnings (60 and 75 percent of the collateral consumed), funding levels, key expiry, market closes and any rule you create with `manage_alerts`; `send_telegram` works too. Send `/stop` to the bot to unlink. Trailing stops are not run on the hosted server, because it never holds your key: run `veranta-mcp watch` on your own machine for those. [Alerts and trailing stops](/ai/alerts) lists every trigger.
 
 <Accordion title="For operators and self-hosters">
-  Everything below is configured by whoever runs the server; the full reference is [hosted/README.md](https://github.com/Avantis-Labs/veranta-mcp/blob/main/hosted/README.md) in the repository.
+  Everything below is configured by whoever runs the server; the full reference is the server's hosted README (in-house for now) in the repository.
 
   - **Data endpoints.** The hosted server answers plain JSON endpoints that every local install uses through `VERANTA_DATA_URL` (default `https://mcp.veranta.xyz` on mainnet; `none` disables): `GET /data/regime?pairs=0,1` returns the current market regime per pair, `GET /data/rates/{pairIndex}?hours=168` returns realized funding and borrow per hour from the on-chain fee accumulators, and `GET /data/profile/{address}` the computed trader profile behind `get_insights`. Regimes are market context, never a warning; rows land 10 to 15 minutes after the minute they describe. Without the data service, `get_regime` falls back to the insights brief and `get_rate_history` to the hourly samples the local server records.
   - **Event calendar.** `GET /calendar.json` is refreshed every 6 hours from Nasdaq's public economic and earnings calendars through a fixed rule table, with the bundled FOMC schedule filling gaps. `VERANTA_CALENDAR_SOURCE=file` serves a hand-maintained JSON instead.
@@ -66,11 +66,12 @@ Remove the connector in your client, or revoke the key in the [API Key Generator
 
 ## Mainnet and testnet
 
-Two servers, one product. `https://mcp.veranta.xyz` trades real USDC on Base; `https://testnet-mcp.veranta.xyz` runs the same code against the Veranta testnet with test funds. Every tool, prompt and resource is identical, and the landing page on either host shows both addresses behind a toggle. To switch, connect the other address in your AI client; the session key and the sign in are per network.
+One connector, two networks. `https://mcp.veranta.xyz/mcp/trade` serves mainnet (real USDC on Base) and testnet (play money) for the same wallet. Mainnet is the default. Say "switch to testnet" or "switch to mainnet" and the AI calls `switch_network`; the choice is remembered for your wallet, and if you have not said which you want the AI asks once before the first quote or trade. Reading works on both networks right away. The sign in registers your session key on both networks at once (testnet is a fork of Base, so one signature covers both). A key connected before that, or one whose testnet registration failed, gets a link from the first switch: sign on that page and tell your AI you are done; the page hands the signature to the connector and the AI's next call finishes the registration, whichever network is active. If the page shows you the signed text instead, paste it into the chat and the AI relays it with `complete_registration`.
 
 Facts an agent should not guess at:
 
-- The trading address (`/mcp/trade`) includes every read tool. A user never needs both connectors.
-- On testnet, balances, fills and PnL are test money; the server says so in its instructions, and every Telegram message from a testnet server starts with `[TESTNET]`, because one bot serves both networks.
-- The hosted policy preset can differ per network (testnet is usually looser so every limit can be exercised); read `veranta://policy` or `check_setup` instead of assuming the mainnet caps.
+- The trading address includes every read tool. A user never needs a second connector.
+- `check_setup` and the server instructions state the active network. On testnet, balances, fills and PnL are test money, and every Telegram message from testnet starts with `[TESTNET]`, because one bot serves both networks.
+- The hosted policy preset can differ per network (testnet is usually looser so every limit can be exercised); read `veranta://policy` instead of assuming the mainnet caps.
 - Session keys default to 30 days on both networks and are chosen on the consent page (24 hours to a year).
+- Developers who want a testnet only server can still use `https://testnet-mcp.veranta.xyz`; it runs the same code with testnet as its primary network.

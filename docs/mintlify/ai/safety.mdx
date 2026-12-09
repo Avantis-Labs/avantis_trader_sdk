@@ -11,6 +11,8 @@ The session key is a delegate your wallet registers. It can open, close and modi
 
 ## The policy file
 
+<Note>On the hosted connector the same policy is yours to set: a preset or custom caps chosen on the connect page or at [delegate.veranta.xyz/limits](https://delegate.veranta.xyz/limits), signed by your wallet and applied per network. `check_setup` and `veranta://policy` show what is in force. The policy file and the `veranta-mcp policy` commands belong to the in-house local server.</Note>
+
 `~/.veranta/policy.json` is created by `init` from a preset and enforced inside every trading tool, so the model cannot route around it. Change it with `veranta-mcp policy preset <name>` or by editing the file; an unknown key fails loudly instead of silently leaving a preset value in force.
 
 | Field | Meaning | conservative | standard | pro |
@@ -22,7 +24,7 @@ The session key is a delegate your wallet registers. It can open, close and modi
 | `maxOpenPositions` | Open positions at once | 3 | 8 | 25 |
 | `maxDailyLossUsd` | Pause when the day's loss passes this | 100 | 500 | 10,000 |
 | `cooldownSeconds` | Wait between opening trades | 60 | 20 | 0 |
-| `confirmAboveNotionalUsd` | Trades at or above this need your yes; 0 disables | 500 | 5,000 | 50,000 |
+| `confirmAboveNotionalUsd` | Trades at or above this need your yes; 0 disables | 0 | 0 | 0 |
 | `allowedAssetClasses` | `crypto`, `equity`, `fx`, `metal`, `commodity` | all | all | all |
 | `allowedPairs`, `blockedPairs` | Optional whitelist and blacklist | none | none | none |
 | `assetClassLimits` | Caps for one asset class (`crypto`, `equity`, `fx`, `metal`, `commodity`): `maxLeverage`, `maxCollateralPerTradeUsd`, `maxNotionalPerTradeUsd`, `maxOpenPositions` | none | none | none |

@@ -3,7 +3,7 @@ title: Tools reference
 description: "Every tool the Veranta MCP server exposes, with inputs, plus the prompts."
 ---
 
-This page is generated from the server code (`pnpm docs:gen` in the veranta-mcp repository), so it always matches the published version. There are 36 tools in six toolsets: `core`, `analysis`, `alerts` and `approvals` are on by default, `lp` and `referral` are opt-in through `VERANTA_TOOLSETS`. `link_telegram` is listed only on the hosted connector, and a server without a session key lists no trade or funds tool at all. Every tool returns structured data plus a short text summary, and every error carries a `code`, a `message` and a `fix` that names the next step. For a guided walk through what the tools do together, with prompts to try, read [Features](/ai/features).
+This page is generated from the server code (`pnpm docs:gen` in the veranta-mcp repository), so it always matches the published version. There are 37 tools in six toolsets: `core`, `analysis`, `alerts` and `approvals` are on by default, `lp` and `referral` are opt-in through `VERANTA_TOOLSETS`. `link_telegram` is listed only on the hosted connector, and a server without a session key lists no trade or funds tool at all. Every tool returns structured data plus a short text summary, and every error carries a `code`, a `message` and a `fix` that names the next step. For a guided walk through what the tools do together, with prompts to try, read [Features](/ai/features).
 
 Gates: **read** never changes anything, **trade** signs orders or position changes with the session key, **funds** moves USDC between the wallet and a vault, **admin** changes server-side state such as alerts.
 
@@ -13,7 +13,7 @@ Gates: **read** never changes anything, **trade** signs orders or position chang
 | --- | --- | --- | --- |
 | `check_setup` | core | read | Call this first in every session. |
 | `get_markets` | core | read | Search and list Veranta markets with live price, 24h change, funding and net carry rate per side (funding plus borrow), open interest, skew, leverage range, fees and market hours. |
-| `get_market` | core | read | Everything about one market before trading it: live price and 24h change (measured since the last close when the market was shut for more than 30 hours), the net carry rate per side (funding plus borrow) with its parts, open interest and skew, the spread quoted right now for a given size and side with its mechanism, how much more can be opened (headroom, including the trader's per-pair wallet cap), maker and taker fees, leverage range with any temporary cap, minimum position, market hours and next open or close, TWAP limits, notes such as the ETF a US500/US100 price tracks or a futures roll, and optionally a 24h candle summary. |
+| `get_market` | core | read | Everything about one market before trading it: live price and 24h change (measured since the last close when the market was shut for more than 30 hours), the net carry rate per side (funding plus borrow) with its parts, open interest and skew, the spread quoted right now for a given size and side with its mechanism, how much more can be opened (headroom, including the trader's per-pair wallet cap), maker and taker fees, leverage range with any temporary cap, the market's other mode (Upside or normal) with its own leverage, minimum, fees or profit share and open interest, minimum position, market hours and next open or close, TWAP limits, notes such as the ETF a US500/US100 price tracks or a futures roll, and optionally a 24h candle summary. |
 | `get_account` | core | read | The trader's account in one call: USDC balance and allowance, every open position with entry, live price, net PnL after fees and funding (clamped the way the contract settles: gross between minus 100 percent and the pair's max gain, net never below minus collateral), health (trade value as percent of collateral), liquidation price and distance, TP and SL, standing limit orders, running TWAPs, session key expiry, exposure by asset class, and alerts: collateral 60 percent consumed (warning) or 75 percent (critical), past liquidation and awaiting the keeper, no stop loss, key expiring, market closed. |
 | `get_history` | core | read | Past activity from the history API: a portfolio summary (realized net PnL since the V2 cutoff, funding, and the all-time v1 aggregates for win rate, fees paid, loss protection received, volume and best closes), the portfolio page for a period, paged fills with their fee breakdown, order history, or realized PnL by day for a period. |
 | `quote_trade` | core | read | Price a trade before executing it: opens, increases and closes as market, limit, stop_limit or twap, one leg or a basket. |
@@ -25,7 +25,7 @@ Gates: **read** never changes anything, **trade** signs orders or position chang
 | `pause_trading` | core | admin | Kill switch. |
 | `trade_journal` | core | admin | The trader's notebook. |
 | `get_activity_log` | core | read | The audit trail of what this server did on the user's behalf: quotes, executions and their results, policy blocks and pauses, risk changes, cancels and alerts. |
-| `scan_markets` | analysis | read | Screen every Veranta market at once: biggest 24h movers, highest net carry, most one-sided open interest, or largest markets, optionally within one asset class. |
+| `scan_markets` | analysis | read | Screen every Veranta market at once: biggest 24h movers, highest net carry, most one-sided open interest, or most notional open (popularity, not depth), optionally within one asset class. |
 | `get_market_hours` | analysis | read | Which markets are open right now, when closed ones open again and when open ones close, with each market's weekly schedule in prose. |
 | `get_rate_history` | analysis | read | Funding and borrow rates for one market over time, and the net rate each side paid (funding plus borrow). |
 | `get_trade_intelligence` | analysis | read | The trader's performance record, the numbers the portfolio page shows: cumulative net PnL with peak and max drawdown, win rate and profit factor by position, average hold time, and net PnL by market, leverage bucket, regime and side, for 7d, 30d, 90d, year to date or all time. |
@@ -37,13 +37,15 @@ Gates: **read** never changes anything, **trade** signs orders or position chang
 | `plan_hedge` | analysis | read | Size an offsetting position for the book, one asset class or one position from recent co-movement: the book's USD returns are regressed on each candidate instrument (hourly candles), the hedge notional is minus the beta, and effectiveness is the share of variance the instrument explains. |
 | `get_calendar` | analysis | read | Scheduled events that move markets (central bank decisions, inflation and jobs releases, earnings of listed equity pairs) with New York times, consensus figures and the pairs that usually react. |
 | `get_leaderboard` | analysis | read | The Veranta leaderboard as shown on the web app's Leaderboard page: the top traders ranked by all-time net profit with their volume, trade count and win rate, plus protocol totals (distinct traders, all-time volume, trades). |
-| `get_buybacks` | analysis | read | AVNT buyback statistics as shown on the web app's Buybacks page: all-time AVNT bought and burnt with the USDC spent, the last one or two UTC days, a daily series, the most recent buyback transactions with explorer links, and the revenue milestones that decide how much protocol revenue goes to buybacks (average daily revenue in USD against each milestone's daily target). |
 | `get_vault` | analysis | read | The Veranta LP vault (avUSDC) as the Earn page shows it: annualized APY over 1, 7 and 30 days, year to date and 12 months, the rolling 30 day APY history, total deposits (the junior tranche's assets) and the protocol USDC series (junior tranche plus VaultManager buffer) with its 60 day change, utilization, deposit cap, share price, vault buffer ratio, protocol fees over the last 60 days, and the wallet's position (shares, deposit value, earnings, max withdraw). |
 | `get_staking` | analysis | read | The AVNT Security Module as the Staking page shows it: staking APR, emission rate, total AVNT staked, max slashing, cooldown and unstake window, the fee discount tiers from the loyalty service, and for a wallet its staked and wallet AVNT, claimable rewards, rewards per month at the current rate, unstake cooldown state and fee discount profile. |
 | `manage_watchlist` | analysis | admin | Named lists of markets for briefs and scans. |
 | `manage_alerts` | alerts | admin | Create, list and delete alert rules that the watch daemon (`veranta-mcp watch`) evaluates and sends to Telegram: price crossings, collateral consumed by losses (position health), funding levels, session key expiry, a daily summary, market closes, and trailing_stop automations that ratchet a stop loss behind the price using the session key on this machine (one per position). |
 | `send_telegram` | alerts | admin | Send a plain-text message to the user's linked Telegram chat, for example a summary they asked to receive on their phone. |
 | `link_telegram` | alerts | admin | Hosted connector only. |
+| `switch_network` | core | read | Hosted connector only. Moves the user between mainnet (real USDC) and testnet (play money) for the same wallet; the choice is remembered. |
+| `change_limits` | core | read | Hosted trading: the limits page for the trader's server and network, to open and sign when they want to raise, lower or customise their caps (a preset, none, or custom overall, per asset class and per pair). The AI cannot change limits. |
+| `complete_registration` | core | read | Hosted trading, several networks: finish registering the session key on a network after the trader signed on the register page (the page hands the signature to the server), or relay the signed text the trader pasted into the chat. Trading on that network works from the next call. |
 | `approve` | approvals | trade | Grant a USDC allowance so trades (target usdc), builder fees (target builder_fees) or vault deposits (target lp) can pull collateral. |
 | `manage_liquidity` | lp | funds | Provide liquidity to the Veranta vault or withdraw it: read the caller's vault position in human units, deposit USDC, or withdraw USDC to the trader wallet. |
 | `manage_referral` | referral | trade | Referral program: read stats for the trader, register a referral code the trader will own, set a referral code on the trader, or claim accrued rebates. |
@@ -66,13 +68,13 @@ Search and list Veranta markets with live price, 24h change, funding and net car
 | `symbols` | array of string | no | Exact pairs to return, for example ['ETH/USD', 'XAU/USD']. Unknown ones are listed in 'unresolved'. |
 | `assetClass` | `crypto`, `equity`, `fx`, `metal`, `commodity` | no | Only this asset class. |
 | `openOnly` | boolean | no | Only markets that are open for trading right now. Default `false`. |
-| `sortBy` | `openInterest`, `symbol`, `change24h`, `funding` | no | Order of the list. openInterest is total OI in USD, funding is the net carry longs pay per hour (funding plus borrow). Default `"openInterest"`. |
+| `sortBy` | `openInterest`, `symbol`, `change24h`, `funding` | no | Order of the list. openInterest is total notional open in USD (popularity, not depth), funding is the net carry longs pay per hour (funding plus borrow). Default `"openInterest"`. |
 | `limit` | integer | no |  Default `25`. |
 | `includePrices` | boolean | no | Fetch live prices and 24h change for the returned pairs. Turn off for a faster catalog-only answer. Default `true`. |
 
 ### get_market
 
-Everything about one market before trading it: live price and 24h change (measured since the last close when the market was shut for more than 30 hours), the net carry rate per side (funding plus borrow) with its parts, open interest and skew, the spread quoted right now for a given size and side with its mechanism, how much more can be opened (headroom, including the trader's per-pair wallet cap), maker and taker fees, leverage range with any temporary cap, minimum position, market hours and next open or close, TWAP limits, notes such as the ETF a US500/US100 price tracks or a futures roll, and optionally a 24h candle summary. Use get_markets to find the symbol first if unsure. Example: \{ pair: 'XAU/USD', side: 'short', notionalUsd: 5000 \}.
+Everything about one market before trading it: live price and 24h change (measured since the last close when the market was shut for more than 30 hours), the net carry rate per side (funding plus borrow) with its parts, open interest and skew, the spread quoted right now for a given size and side with its mechanism, how much more can be opened (headroom, including the trader's per-pair wallet cap), maker and taker fees, leverage range with any temporary cap, the market's other mode (Upside or normal) with its own leverage, minimum, fees or profit share and open interest, minimum position, market hours and next open or close, TWAP limits, notes such as the ETF a US500/US100 price tracks or a futures roll, and optionally a 24h candle summary. Use get_markets to find the symbol first if unsure. Example: \{ pair: 'XAU/USD', side: 'short', notionalUsd: 5000 \}.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -113,6 +115,7 @@ Price a trade before executing it: opens, increases and closes as market, limit,
 | --- | --- | --- | --- |
 | `action` | `open`, `increase`, `close` | no | open a new position, increase an existing one, or close (part of) an existing one. Default `"open"`. |
 | `pair` | string | no | Pair symbol for open, for example 'ETH/USD'. For increase or close you may pass positionId instead. |
+| `mode` | `normal`, `upside` | no | Which mode of the market to open in: normal (open and close fees, every order type) or upside (profit share on winning closes instead of fees, its own leverage cap, market orders only). Defaults to the symbol's own mode; mode 'upside' with pair 'BTC/USD' opens BTC_UPSIDE/USD. |
 | `positionId` | string | no | Position handle from get_account ('pairIndex:tradeIndex', for example '1:0'). Needed for increase and close unless pair plus side identifies exactly one position. |
 | `side` | `long`, `short` | no | Required for open. For close, selects the position when positionId is omitted. |
 | `collateralUsd` | number | no | Collateral in USD. Give two of collateralUsd, notionalUsd and leverage. |
@@ -231,11 +234,11 @@ The audit trail of what this server did on the user's behalf: quotes, executions
 
 ### scan_markets
 
-Screen every Veranta market at once: biggest 24h movers, highest net carry, most one-sided open interest, or largest markets, optionally within one asset class. Use it for 'what is moving', 'where is carry richest', 'find crowded trades'. Returns full market summaries with live prices. Markets that were closed for more than 30 hours (weekend equities, FX, metals) are listed apart from the movers ranking because their change is measured since the last close, not over 24 hours. Example: \{ sortBy: 'funding', assetClass: 'crypto', limit: 10 \}.
+Screen every Veranta market at once: biggest 24h movers, highest net carry, most one-sided open interest, or most notional open (popularity, not depth), optionally within one asset class. Use it for 'what is moving', 'where is carry richest', 'find crowded trades'. Returns full market summaries with live prices. Markets that were closed for more than 30 hours (weekend equities, FX, metals) are listed apart from the movers ranking because their change is measured since the last close, not over 24 hours. Example: \{ sortBy: 'funding', assetClass: 'crypto', limit: 10 \}.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `sortBy` | `change24h`, `funding`, `skew`, `openInterest` | no | change24h: biggest movers (markets whose last close is older than 30 hours are listed separately, not ranked). funding: highest net carry paid by longs per hour, funding plus borrow (negative means longs get paid). skew: most one-sided open interest. openInterest: largest markets. Default `"change24h"`. |
+| `sortBy` | `change24h`, `funding`, `skew`, `openInterest` | no | change24h: biggest movers (markets whose last close is older than 30 hours are listed separately, not ranked). funding: highest net carry paid by longs per hour, funding plus borrow (negative means longs get paid). skew: most one-sided open interest. openInterest: most notional open, which is popularity, not depth (every market fills from the vault up to its cap). Default `"change24h"`. |
 | `direction` | `desc`, `asc` | no |  Default `"desc"`. |
 | `assetClass` | `crypto`, `equity`, `fx`, `metal`, `commodity` | no |  |
 | `openOnly` | boolean | no |  Default `true`. |
@@ -360,15 +363,6 @@ The Veranta leaderboard as shown on the web app's Leaderboard page: the top trad
 | `sortBy` | `profit`, `volume`, `winRate`, `trades` | no | profit: net profit in USD, the protocol's own ranking. volume: traded notional in USD. winRate: share of trades closed in profit, only traders with at least 10 trades. trades: number of trades. Default `"profit"`. |
 | `trader` | string | no | Wallet whose own rank to report. Defaults to the configured trader. |
 
-### get_buybacks
-
-AVNT buyback statistics as shown on the web app's Buybacks page: all-time AVNT bought and burnt with the USDC spent, the last one or two UTC days, a daily series, the most recent buyback transactions with explorer links, and the revenue milestones that decide how much protocol revenue goes to buybacks (average daily revenue in USD against each milestone's daily target). Amounts are AVNT tokens and USD (USDC). Protocol wide, no trader input. Example: \{ days: 14, transactions: 5 \}.
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `days` | integer | no | Daily rows to return, counting back from today in UTC, 1 to 365. Default `30`. |
-| `transactions` | integer | no | Most recent buyback transactions to include, 0 to 50. Default `10`. |
-
 ### get_vault
 
 The Veranta LP vault (avUSDC) as the Earn page shows it: annualized APY over 1, 7 and 30 days, year to date and 12 months, the rolling 30 day APY history, total deposits (the junior tranche's assets) and the protocol USDC series (junior tranche plus VaultManager buffer) with its 60 day change, utilization, deposit cap, share price, vault buffer ratio, protocol fees over the last 60 days, and the wallet's position (shares, deposit value, earnings, max withdraw). Read only; to deposit or withdraw use manage_liquidity. Percentages are plain numbers (6.79 means 6.79 percent), money is USD, shares are avUSDC. Parts that are slow or down are listed in notes instead of failing the call. Example: \{\} or \{ trader: '0x...', includeChart: true \}.
@@ -421,6 +415,22 @@ Hosted connector only. Returns a one-time link that ties this wallet to the user
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `action` | `link`, `status`, `unlink` | no | link returns a one-time Telegram link, status reports the current chat, unlink stops the alerts. Default `"link"`. |
+
+### switch_network
+
+Hosted connector only. Moves the user's requests between the networks this connector serves (mainnet: real USDC on Base; testnet: play money, nothing there is real) for the same wallet and the same connection. The choice is remembered and applies from the next call. If the user has not said which network they want, ask once before the first quote or trade. Reading works on every network right away; trading on a network needs the session key registered there, and the reply carries the one time signature link when it is not. check_setup shows the active network and where the key is registered.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `network` | `mainnet`, `testnet` | yes | mainnet trades real USDC on Base; testnet is play money, nothing there is real. |
+
+### change_limits
+
+Where the trader raises, lowers or customises their trading limits. Returns the limits page for their server and network (`url`), whose limits apply now (`source`: the server default or the trader's own, with `setAt`) and the caps in force. The trader opens the link and signs once with the wallet; the new caps apply from the next quote. No input. Hosted trading connector only.
+
+### complete_registration
+
+Hosted trading connector serving several networks. After the trader signs the one time registration on the register page (the link `switch_network` and `check_setup` give), the page hands the signature to the server and this tool relays it with the connection's own session key; `check_setup` does the same on its own on the next call. When the trader pasted the signed text (a long string starting with `eyJ`) into the chat, pass it as `payload`. Optional `network` defaults to the active one. Returns `registered`, the relay `txHash` and, when there is nothing to relay yet, the `registrationLink` to sign at.
 
 ### approve
 
